@@ -1,7 +1,9 @@
 using UnityEngine;
 
 // Airborne, falling and touching a wall: sticks to it with gravity off.
-// Ends on landing, losing the wall, pressing away (push-off, see FallState) or jumping (wall jump, see JumpState).
+// Ends on landing, losing the wall, pressing away (push-off, see FallState), jumping (wall jump, see JumpState)
+// or pressing down (drop: falls along the wall without grabbing it again). Holding down while falling past a wall
+// doesn't grab it either.
 [DisallowMultipleComponent]
 public class WallGrabState : StationaryState
 {
@@ -12,36 +14,32 @@ public class WallGrabState : StationaryState
     // -1 left, 1 right; the last grabbed side.
     public int Side { get; private set; }
 
-    public override bool CanBeActivated(PlayerStateId? currentState)
+    public override void Observe()
     {
         if (_regrabBlockedSide != 0 && !Controller.IsTouchingWall(_regrabBlockedSide))
             _regrabBlockedSide = 0;
-
-        if (Controller.IsGrounded) return false;
-
-        if (currentState == Id)
-            return Controller.IsTouchingWall(Side) && !Input.JumpBuffered && Input.MoveAxis * Side >= 0f;
-
-        // Auto-grab only on the way down, so jumps next to a wall still rise. Not while bumping a ceiling either:
-        // the head stops there with no vertical speed, which would otherwise latch a grab in mid-air.
-        if (Rigidbody.linearVelocity.y > 0f || Controller.IsTouchingCeiling) return false;
-
-        if (CanGrab(-1)) Side = -1;
-        else if (CanGrab(1)) Side = 1;
-        else return false;
-
-        return true;
     }
 
-    public override void EnterState()
+    // Auto-grab only on the way down, so jumps next to a wall still rise. Not while bumping a ceiling either:
+    // the head stops there with no vertical speed, which would otherwise latch a grab in mid-air.
+    public override bool CanEnter() =>
+        !Controller.IsGrounded && Rigidbody.linearVelocity.y <= 0f && !Controller.IsTouchingCeiling &&
+        !Input.CrouchHeld && (CanGrab(-1) || CanGrab(1));
+
+    public override bool CanStay() =>
+        !Controller.IsGrounded && Controller.IsTouchingWall(Side) &&
+        !Input.JumpBuffered && !Input.CrouchHeld && Input.MoveAxis * Side >= 0f;
+
+    protected override void EnterState(PlayerStateId? previous)
     {
-        base.EnterState();
+        base.EnterState(previous);
+        Side = CanGrab(-1) ? -1 : 1;
         Rigidbody.gravityScale = 0f;
         Rigidbody.linearVelocity = Vector2.zero;
         if (Controller.Effects != null) Controller.Effects.PlayWallGrab(Side);
     }
 
-    public override void EndState()
+    protected override void EndState()
     {
         base.EndState();
         if (!Controller.IsGrounded) _regrabBlockedSide = Side;

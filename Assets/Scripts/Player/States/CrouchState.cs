@@ -11,7 +11,8 @@ public class CrouchState : MovingState
     [Tooltip("Crouched collider height as a fraction of the standing height; the feet stay in place.")]
     [SerializeField, Range(0.1f, 1f)] private float crouchHeightMultiplier = 0.5f;
     [Tooltip("Crouched sprite Y scale as a fraction of the standing scale; the sprite's bottom stays in place.")]
- [SerializeField, Range(0.1f, 1f)] private float crouchSpriteScaleMultiplier = 1;
+    [SerializeField, Range(0.1f, 1f)] private float crouchSpriteScaleMultiplier = 1f;
+
     private CapsuleCollider2D _body;
     private Transform _sprite;
     private Vector2 _standingBodySize;
@@ -34,24 +35,25 @@ public class CrouchState : MovingState
         _standingSpritePosition = _sprite.localPosition;
     }
 
-    public override bool CanBeActivated(PlayerStateId? currentState)
-    {
-        bool held = Input.CrouchHeld;
-        if (!held) _needsRepress = false;
+    private bool WantsCrouch => Input.CrouchHeld && !_needsRepress;
 
-        bool wantsCrouch = held && !_needsRepress;
-        if (currentState == Id) return wantsCrouch || Controller.IsTouchingCeiling;
-        return wantsCrouch && Controller.IsGrounded;
+    public override void Observe()
+    {
+        if (!Input.CrouchHeld) _needsRepress = false;
     }
 
-    public override void EnterState()
+    public override bool CanEnter() => WantsCrouch && Controller.IsGrounded;
+
+    public override bool CanStay() => WantsCrouch || Controller.IsTouchingCeiling;
+
+    protected override void EnterState(PlayerStateId? previous)
     {
-        base.EnterState();
+        base.EnterState(previous);
         SetCrouching(true);
         if (Controller.Effects != null) Controller.Effects.PlayCrouch();
     }
 
-    public override void EndState()
+    protected override void EndState()
     {
         base.EndState();
         SetCrouching(false);

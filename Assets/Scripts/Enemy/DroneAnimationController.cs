@@ -3,7 +3,7 @@ using UnityEngine;
 // Plays the drone's animations for its current state: Move by default, the attack animation once per shot (restarted
 // on each wind-up, see EnemyAttackState) and the explosion once on death. When the explosion ends, the visuals object
 // (sprite and body collider) is deactivated, since nothing of the drone is left.
-public class DroneAnimationController : EnemyAnimationController
+public class DroneAnimationController : CharacterAnimationController<EnemyStateId>
 {
     [Tooltip("The EnemyVisuals Animator; found on this object or its children if empty.")]
     [SerializeField] private Animator animator;

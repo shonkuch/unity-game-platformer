@@ -4,7 +4,7 @@ using UnityEngine;
 // One swing: after the hit delay (the strike frame of the attack animation), plays the swing effect and box-casts at
 // the cast point, damaging every Damageable it touches once, never the player's own.
 // Lasts the attack duration while horizontal control continues.
-// Starts from Idle, Move or Fall; not from Jump, Crouch or a wall grab.
+// Which states it can start from is the controller's transition table (Idle, Move or Fall).
 [DisallowMultipleComponent]
 public class AttackState : MovingState
 {
@@ -37,17 +37,13 @@ public class AttackState : MovingState
             Debug.LogError($"{nameof(AttackState)} on {name} has no cast point; attacks won't hit.", this);
     }
 
-    public override bool CanBeActivated(PlayerStateId? currentState)
-    {
-        if (currentState == Id) return _time < duration;
-        //На цьому моменті втратився сенс StateMachine 
-        return Input.AttackBuffered &&
-               currentState is PlayerStateId.Idle or PlayerStateId.Move or PlayerStateId.Fall;
-    }
+    public override bool CanEnter() => Input.AttackBuffered;
 
-    public override void EnterState()
+    public override bool CanStay() => _time < duration;
+
+    protected override void EnterState(PlayerStateId? previous)
     {
-        base.EnterState();
+        base.EnterState(previous);
         Input.ConsumeAttack();
         _time = 0f;
         _hasHit = false;

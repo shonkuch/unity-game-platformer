@@ -6,8 +6,7 @@ public class IdleState : StationaryState
 {
     public override PlayerStateId Id => PlayerStateId.Idle;
 
-    public override bool CanBeActivated(PlayerStateId? currentState) =>
-        Controller.IsGrounded && Input.MoveAxis == 0f;
+    public override bool CanEnter() => Controller.IsGrounded && Input.MoveAxis == 0f;
 
     protected override void HoldPosition() => BrakeHorizontal(Controller.GroundDeceleration);
 }

@@ -5,7 +5,6 @@ using UnityEngine;
 public class FallState : MovingState
 {
     private WallGrabState _wallGrab;
-    private int _pushOffDirection;
 
     public override PlayerStateId Id => PlayerStateId.Fall;
     public override int AnimationValue => DirectionOf(Rigidbody.linearVelocity.y);
@@ -16,25 +15,18 @@ public class FallState : MovingState
         _wallGrab = GetComponent<WallGrabState>();
     }
 
-    public override bool CanBeActivated(PlayerStateId? currentState)
-    {
-        if (currentState != Id)
-        {
-            // Leaving a wall grab by pressing away from the wall is a push-off.
-            bool pushingOff = currentState == PlayerStateId.WallGrab && Input.MoveAxis * _wallGrab.Side < 0f;
-            _pushOffDirection = pushingOff ? -_wallGrab.Side : 0;
-        }
+    public override bool CanEnter() => true;
 
-        return true;
+    protected override void EnterState(PlayerStateId? previous)
+    {
+        base.EnterState(previous);
+
+        // Leaving a wall grab by pressing away from the wall is a push-off.
+        if (previous == PlayerStateId.WallGrab && _wallGrab != null && Input.MoveAxis * _wallGrab.Side < 0f)
+            StartBoost(-_wallGrab.Side);
     }
 
-    public override void EnterState()
-    {
-        base.EnterState();
-        if (_pushOffDirection != 0) StartBoost(_pushOffDirection);
-    }
-
-    public override void EndState()
+    protected override void EndState()
     {
         base.EndState();
         if (Controller.IsGrounded && Controller.Effects != null) Controller.Effects.PlayLanding();

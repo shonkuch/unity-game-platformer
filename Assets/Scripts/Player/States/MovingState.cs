@@ -2,6 +2,8 @@ using UnityEngine;
 
 // A state where horizontal input accelerates the player, using the controller's shared horizontal tuning.
 // Can also run a horizontal boost (jump or wall push-off) that lasts until the state ends. Moving ends stealth.
+// Airborne, it applies the controller's air gravity: base while rising, heavier while falling or after a jump cut,
+// with fall speed capped.
 public abstract class MovingState : PlayerStateBase
 {
     // -1 left, 1 right, 0 no boost running.
@@ -12,10 +14,12 @@ public abstract class MovingState : PlayerStateBase
 
     protected virtual float SpeedCap => Controller.MaxSpeed;
     protected bool IsBoosting => _boostDirection != 0;
+    // Whether a rise is being cut short (jump released early); only a jump can be.
+    protected virtual bool IsJumpCut => false;
 
-    public override void EnterState()
+    protected override void EnterState(PlayerStateId? previous)
     {
-        base.EnterState();
+        base.EnterState(previous);
         _boostDirection = 0;
         if (Controller.Stealth != null) Controller.Stealth.Deactivate();
     }
@@ -27,10 +31,11 @@ public abstract class MovingState : PlayerStateBase
 
         ApplyHorizontal(moveInput);
         ApplyBoost();
+        ApplyGravity();
         UpdateMovement();
     }
 
-    public override void EndState()
+    protected override void EndState()
     {
         base.EndState();
         _boostDirection = 0;
@@ -67,6 +72,24 @@ public abstract class MovingState : PlayerStateBase
         if (IsBoosting && _boostTime < Controller.BoostCurveDuration && acceleration * _boostDirection < 0f) return;
 
         Rigidbody.AddForce(Vector2.right * (acceleration * Rigidbody.mass));
+    }
+
+    private void ApplyGravity()
+    {
+        if (Controller.IsGrounded)
+        {
+            Rigidbody.gravityScale = Controller.GravityScale;
+            return;
+        }
+
+        Vector2 velocity = Rigidbody.linearVelocity;
+        float multiplier = velocity.y <= 0f ? Controller.FallGravityMultiplier
+            : IsJumpCut ? Controller.JumpCutGravityMultiplier
+            : 1f;
+        Rigidbody.gravityScale = Controller.GravityScale * multiplier;
+
+        if (velocity.y < -Controller.MaxFallSpeed)
+            Rigidbody.linearVelocity = new Vector2(velocity.x, -Controller.MaxFallSpeed);
     }
 
     private void ApplyBoost()

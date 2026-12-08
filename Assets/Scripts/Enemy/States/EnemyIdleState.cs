@@ -6,7 +6,7 @@ public class EnemyIdleState : EnemyStateBase
 {
     public override EnemyStateId Id => EnemyStateId.Idle;
 
-    public override bool CanBeActivated(EnemyStateId? currentState) => true;
+    public override bool CanEnter() => true;
 
     public override void UpdateState() => BrakeHorizontal(Controller.Deceleration);
 }

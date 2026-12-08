@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Hit points ran out. Terminal: once active it never hands over and ignores input.
+// Hit points ran out. Terminal: the controller's transition table allows no way out, and it ignores input.
 // The body falls under gravity and brakes to a stop; stealth drops to 0 and stays off.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Damageable))]
@@ -16,11 +16,12 @@ public class DeathState : PlayerStateBase
         _damageable = GetComponent<Damageable>();
     }
 
-    public override bool CanBeActivated(PlayerStateId? currentState) => currentState == Id || _damageable.IsDead;
+    public override bool CanEnter() => _damageable.IsDead;
+    public override bool CanStay() => true;
 
-    public override void EnterState()
+    protected override void EnterState(PlayerStateId? previous)
     {
-        base.EnterState();
+        base.EnterState(previous);
 
         if (Controller.Stealth != null)
         {

@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Runs a character's states: every physics step, the highest-priority state that can activate becomes current.
-// Subclasses validate their bindings in Awake, then call InitializeStates.
+// The current state can activate if it can stay; any other if the transition table allows moving to it from the
+// current state and it can enter.
+// Subclasses validate their bindings in Awake, call InitializeStates, and declare the table in CanTransition.
 [RequireComponent(typeof(Rigidbody2D))]
 public abstract class StateMachine<TState, TId> : MonoBehaviour
     where TState : CharacterState<TId>
@@ -14,13 +16,11 @@ public abstract class StateMachine<TState, TId> : MonoBehaviour
     private CharacterAnimationController<TId> _animationController;
 
     public Rigidbody2D Rigidbody { get; private set; }
-    public float DefaultGravityScale { get; private set; }
     public TId? CurrentState => _currentState != null ? _currentState.Id : null;
 
     protected virtual void Awake()
     {
         Rigidbody = GetComponent<Rigidbody2D>();
-        DefaultGravityScale = Rigidbody.gravityScale;
         _animationController = GetComponent<CharacterAnimationController<TId>>();
     }
 
@@ -52,9 +52,12 @@ public abstract class StateMachine<TState, TId> : MonoBehaviour
 
     protected abstract void InitializeState(TState state);
 
+    // The transition table: whether the state machine may move from one state to another. Default: any to any.
+    protected virtual bool CanTransition(TId from, TId to) => true;
+
     protected virtual void OnDisable()
     {
-        if (_currentState != null) _currentState.EndState();
+        if (_currentState != null) _currentState.Exit();
         _currentState = null;
 
         foreach (TState state in _states)
@@ -72,9 +75,10 @@ public abstract class StateMachine<TState, TId> : MonoBehaviour
 
         if (next != _currentState)
         {
-            if (_currentState != null) _currentState.EndState();
+            TId? previous = CurrentState;
+            if (_currentState != null) _currentState.Exit();
             _currentState = next;
-            _currentState.EnterState();
+            _currentState.Enter(previous);
         }
 
         _currentState.UpdateState();
@@ -89,18 +93,24 @@ public abstract class StateMachine<TState, TId> : MonoBehaviour
         enabled = false;
     }
 
-    // Every state is asked each step, so states can track input or perception between activations.
     private TState SelectState()
     {
-        TId? currentId = CurrentState;
-        TState selected = null;
+        foreach (TState state in _states)
+            state.Observe();
 
+        TState selected = null;
         foreach (TState state in _states)
         {
-            if (state.CanBeActivated(currentId) && (selected == null || state.Priority > selected.Priority))
+            if ((selected == null || state.Priority > selected.Priority) && CanActivate(state))
                 selected = state;
         }
 
         return selected;
+    }
+
+    private bool CanActivate(TState state)
+    {
+        if (state == _currentState) return state.CanStay();
+        return (_currentState == null || CanTransition(_currentState.Id, state.Id)) && state.CanEnter();
     }
 }

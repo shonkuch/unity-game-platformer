@@ -70,6 +70,9 @@ public class EnemyController : StateMachine<EnemyStateBase, EnemyStateId>
 
     protected override void InitializeState(EnemyStateBase state) => state.Initialize(this);
 
+    // Death is terminal; everything else is decided by the states' own conditions and priorities.
+    protected override bool CanTransition(EnemyStateId from, EnemyStateId to) => from != EnemyStateId.Death;
+
     protected override void FixedUpdate()
     {
         UpdateTarget();

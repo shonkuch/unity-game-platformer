@@ -549,7 +549,7 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 33.225502
+      value: 66.451004
       inSlope: 0
       outSlope: 0
       tangentMode: 0
@@ -558,9 +558,9 @@ MonoBehaviour:
       outWeight: 0
     - serializedVersion: 3
       time: 0.080697656
-      value: 21.165428
-      inSlope: -378.7114
-      outSlope: -378.7114
+      value: 42.330856
+      inSlope: -757.4228
+      outSlope: -757.4228
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -577,6 +577,12 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  jumpHeight: 2.4
+  timeToApex: 0.48
+  fallGravityMultiplier: 1.4
+  jumpCutGravityMultiplier: 2.5
+  maxFallSpeed: 20
+  coyoteTime: 0.1
 --- !u!114 &6173374836179802991
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -589,11 +595,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c24b281ac17bbd443912c97796ec47bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInputBinder
-  leftKeys: 6100000014010000
-  rightKeys: 6400000013010000
-  jumpKeys: 200000007700000011010000
-  crouchKeys: 7300000012010000
-  attackKeys: 7200000043010000
+  actions: {fileID: 0}
   jumpBufferTime: 0.12
   attackBufferTime: 0.12
 --- !u!70 &2484486201607042276
@@ -684,39 +686,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf5e818c51d4df74891854245af3f0ad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JumpState
-  jumpAcceleration:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 120
-      inSlope: -573.36
-      outSlope: -573.36
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.032
-      value: 76.49
-      inSlope: -1672.31
-      outSlope: -1672.31
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.15
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
 --- !u!114 &436044132224732665
 MonoBehaviour:
   m_ObjectHideFlags: 0

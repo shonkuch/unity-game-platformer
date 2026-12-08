@@ -1,48 +1,76 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
-// Reads raw keyboard state through the legacy Input Manager and exposes it to the controller.
+// Reads the Input System's "Player" action map and exposes it to the player's states. Bindings (keyboard, gamepad,
+// rebinding) live in the actions asset, not here: by default the project-wide actions (Project Settings > Input
+// System Package), so the component needs no scene setup. Adds input buffering for jump and attack presses.
 public class PlayerInputBinder : MonoBehaviour
 {
-    //Ускладнює життя при зборі сцені і робить лише половину стандартних речей які вміють обидві Unity-системи
-    [SerializeField] private KeyCode[] leftKeys = { KeyCode.A, KeyCode.LeftArrow };
-    [SerializeField] private KeyCode[] rightKeys = { KeyCode.D, KeyCode.RightArrow };
-    [SerializeField] private KeyCode[] jumpKeys = { KeyCode.Space, KeyCode.W, KeyCode.UpArrow };
-    [SerializeField] private KeyCode[] crouchKeys = { KeyCode.S, KeyCode.DownArrow };
-    [SerializeField] private KeyCode[] attackKeys = { KeyCode.R };
+    private const string MapName = "Player";
+
+    [Tooltip("Actions asset with a \"Player\" map holding Move, Jump, Crouch and Attack. " +
+             "Empty = the project-wide actions.")]
+    [SerializeField] private InputActionAsset actions;
     [Tooltip("How long (s) a jump press stays valid, so pressing just before landing still jumps.")]
     [SerializeField, Min(0.02f)] private float jumpBufferTime = 0.12f;
     [Tooltip("How long (s) an attack press stays valid, so pressing just before an attack can start still attacks.")]
     [SerializeField, Min(0.02f)] private float attackBufferTime = 0.12f;
 
-    // -1 left, 0 none (or both), 1 right.
+    // -1 left .. 1 right; analog on sticks.
     public float MoveAxis { get; private set; }
     public bool CrouchHeld { get; private set; }
+    public bool JumpHeld { get; private set; }
     public bool JumpBuffered => _jumpBufferTimer > 0f;
     public bool AttackBuffered => _attackBufferTimer > 0f;
 
+    private InputActionMap _map;
+    private InputAction _move;
+    private InputAction _jump;
+    private InputAction _crouch;
+    private InputAction _attack;
     private float _jumpBufferTimer;
     private float _attackBufferTimer;
 
-    private void Update()
+    private void Awake()
     {
-        MoveAxis = (AnyHeld(rightKeys) ? 1f : 0f) - (AnyHeld(leftKeys) ? 1f : 0f);
-        CrouchHeld = AnyHeld(crouchKeys);
+        InputActionAsset asset = actions != null ? actions : InputSystem.actions;
+        _map = asset != null ? asset.FindActionMap(MapName) : null;
+        if (_map == null)
+        {
+            Debug.LogError($"{nameof(PlayerInputBinder)} on {name} found no \"{MapName}\" action map; " +
+                           "assign an actions asset or set the project-wide actions.", this);
+            enabled = false;
+            return;
+        }
 
-        _jumpBufferTimer = Mathf.Max(0f, _jumpBufferTimer - Time.deltaTime);
-        if (AnyPressed(jumpKeys))
-            _jumpBufferTimer = jumpBufferTime;
-
-        _attackBufferTimer = Mathf.Max(0f, _attackBufferTimer - Time.deltaTime);
-        if (AnyPressed(attackKeys))
-            _attackBufferTimer = attackBufferTime;
+        _move = _map.FindAction("Move", true);
+        _jump = _map.FindAction("Jump", true);
+        _crouch = _map.FindAction("Crouch", true);
+        _attack = _map.FindAction("Attack", true);
     }
+
+    private void OnEnable() => _map?.Enable();
 
     private void OnDisable()
     {
         MoveAxis = 0f;
         CrouchHeld = false;
+        JumpHeld = false;
         _jumpBufferTimer = 0f;
         _attackBufferTimer = 0f;
+    }
+
+    private void Update()
+    {
+        MoveAxis = _move.ReadValue<Vector2>().x;
+        CrouchHeld = _crouch.IsPressed();
+        JumpHeld = _jump.IsPressed();
+
+        _jumpBufferTimer = Mathf.Max(0f, _jumpBufferTimer - Time.deltaTime);
+        if (_jump.WasPressedThisFrame()) _jumpBufferTimer = jumpBufferTime;
+
+        _attackBufferTimer = Mathf.Max(0f, _attackBufferTimer - Time.deltaTime);
+        if (_attack.WasPressedThisFrame()) _attackBufferTimer = attackBufferTime;
     }
 
     // Returns whether a buffered press was used up.
@@ -61,19 +89,5 @@ public class PlayerInputBinder : MonoBehaviour
 
         _attackBufferTimer = 0f;
         return true;
-    }
-
-    private static bool AnyHeld(KeyCode[] keys)
-    {
-        foreach (KeyCode key in keys)
-            if (Input.GetKey(key)) return true;
-        return false;
-    }
-
-    private static bool AnyPressed(KeyCode[] keys)
-    {
-        foreach (KeyCode key in keys)
-            if (Input.GetKeyDown(key)) return true;
-        return false;
     }
 }

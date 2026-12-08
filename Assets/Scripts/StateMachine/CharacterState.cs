@@ -1,7 +1,8 @@
 using System;
 using UnityEngine;
 
-// One state of a character (player or enemy): decides when it can run (CanBeActivated) and what it does while running.
+// One state of a character (player or enemy): its own entry and stay conditions, and what it does while running.
+// A state only knows about itself; which states may follow which is the state machine's transition table.
 // States are components on the character; its StateMachine polls them every physics step.
 // TId's numeric value is the priority: when several states can activate, the highest wins.
 public abstract class CharacterState<TId> : MonoBehaviour where TId : struct, Enum
@@ -10,6 +11,7 @@ public abstract class CharacterState<TId> : MonoBehaviour where TId : struct, En
 
     public abstract TId Id { get; }
     public int Priority { get; private set; }
+    public bool IsActive { get; private set; }
     public virtual int AnimationValue => 0;
 
     // Called once by the state machine before any other method.
@@ -19,12 +21,32 @@ public abstract class CharacterState<TId> : MonoBehaviour where TId : struct, En
         Priority = Convert.ToInt32(Id);
     }
 
-    // currentState is null before the first state starts. When currentState == Id, the answer means "stay".
-    public abstract bool CanBeActivated(TId? currentState);
+    // Called on every state every physics step before selection, so states can track input or perception
+    // while inactive. Keep CanEnter and CanStay free of side effects.
+    public virtual void Observe() { }
 
-    public virtual void EnterState() { }
+    // Whether this state wants to start. Only asked when the transition table allows it from the current state.
+    public abstract bool CanEnter();
+
+    // Whether this state, being current, wants to keep running.
+    public virtual bool CanStay() => CanEnter();
+
+    // previous is null for the first state.
+    public void Enter(TId? previous)
+    {
+        IsActive = true;
+        EnterState(previous);
+    }
+
+    public void Exit()
+    {
+        IsActive = false;
+        EndState();
+    }
+
+    protected virtual void EnterState(TId? previous) { }
     public abstract void UpdateState();
-    public virtual void EndState() { }
+    protected virtual void EndState() { }
     public virtual void ResetState() { }
 
     // Slows horizontal speed to zero without overshooting it within one step.

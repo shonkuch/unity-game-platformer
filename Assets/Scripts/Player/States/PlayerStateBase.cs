@@ -1,4 +1,5 @@
-// A player state. Gravity scale is restored on enter and end, so states that change it don't leak it.
+// A player state. Gravity scale is restored to the player's base on enter and end, so states that change it
+// don't leak it.
 public abstract class PlayerStateBase : CharacterState<PlayerStateId>
 {
     protected PlayerController Controller { get; private set; }
@@ -6,6 +7,6 @@ public abstract class PlayerStateBase : CharacterState<PlayerStateId>
 
     public virtual void Initialize(PlayerController controller) => Controller = controller;
 
-    public override void EnterState() => Rigidbody.gravityScale = Controller.DefaultGravityScale;
-    public override void EndState() => Rigidbody.gravityScale = Controller.DefaultGravityScale;
+    protected override void EnterState(PlayerStateId? previous) => Rigidbody.gravityScale = Controller.GravityScale;
+    protected override void EndState() => Rigidbody.gravityScale = Controller.GravityScale;
 }

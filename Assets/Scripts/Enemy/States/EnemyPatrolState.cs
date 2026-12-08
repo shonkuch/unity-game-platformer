@@ -34,7 +34,7 @@ public class EnemyPatrolState : EnemyStateBase
         _points = new Vector2[] { pointA.position, pointB.position };
     }
 
-    public override bool CanBeActivated(EnemyStateId? currentState) => _points != null && _points.Length >= 2 && Time.time >= _resumeAt;
+    public override bool CanEnter() => _points != null && _points.Length >= 2 && Time.time >= _resumeAt;
 
     public override void UpdateState()
     {
